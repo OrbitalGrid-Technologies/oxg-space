@@ -283,27 +283,39 @@ function measure() {
   onScroll();
 }
 
-// One wheel gesture moves one page through the story and "How your data gets home".
-// CSS snapping does the same for touch and keys; this stops a gentle wheel turn bouncing back.
-const net = $('#network'), pages = [net, $('#synapse'), $('#company'), $('#contact'), $('#careers')];
-let wheelAt = 0, turning = 0;
-addEventListener('wheel', (e) => {
-  if (e.ctrlKey || !e.deltaY) return;
-  const y = scrollY, down = e.deltaY > 0, first = net.offsetTop, last = pages[pages.length - 1];
-  const end = last.offsetTop + last.offsetHeight; // below this the page scrolls freely
-  if (y > end + 4 || (y >= end - 4 && down)) return;
-  const here = pages.find((p) => y >= p.offsetTop - 4 && y < p.offsetTop + p.offsetHeight - 4);
-  if (here && here.offsetHeight > innerHeight + 4) return; // a page taller than the screen scrolls by itself
-  const stops = [0, 1, 2, 3, 4].map((i) => i * first / 5).concat(pages.map((p) => p.offsetTop), end);
-  const to = down ? stops.find((s) => s > y + 4) : stops.findLast((s) => s < y - 4);
-  if (to == null) return;
-  e.preventDefault();
-  const now = performance.now(), same = now - wheelAt < 180;
-  wheelAt = now;
-  if (same || now < turning) return; // the rest of the same gesture, or still moving
-  turning = now + 650;
-  scrollTo({ top: to });
-}, { passive: false });
+// Scrolling is free, and no swipe is ever blocked. Once it stops between two pages, it carries on to the
+// page you were heading for, so it never rests halfway. The globe's story and tall pages scroll freely.
+const pages = ['#network', '#synapse', '#company', '#contact', '#careers'].map((s) => $(s));
+const MOVED = 0.08, REST = 140; // how much of a screen counts as meaning to move on; milliseconds without movement
+let peak = scrollY, way = 1, byHand = false, touching = false, rest = 0;
+function settle() {
+  if (!byHand || touching || still.matches) return;
+  const y = scrollY, screen = innerHeight, stops = [pages[0].offsetTop * 0.8]; // the story's last screen
+  for (const p of pages) {
+    const top = p.offsetTop, low = top + p.offsetHeight - screen; // low: where a tall page shows its last line
+    stops.push(top);
+    if (low > top + 4) { if (y > top && y < low) return; stops.push(low); }
+  }
+  stops.push(document.documentElement.scrollHeight - screen);
+  const n = stops.findIndex((s) => s > y + 1);
+  if (n < 1) return; // still in the story, or at the very end
+  const from = stops[n - 1], to = stops[n], enough = Math.min(MOVED * screen, (to - from) / 4);
+  const target = way > 0 ? (y - from > enough ? to : from) : (to - y > enough ? from : to);
+  byHand = false;
+  if (Math.abs(target - y) > 1) scrollTo({ top: target });
+}
+const waitToSettle = () => { clearTimeout(rest); rest = setTimeout(settle, REST); };
+addEventListener('scroll', () => {
+  const moved = scrollY - peak; // peak: the furthest point in the current direction
+  if (moved * way > 0) peak = scrollY;
+  else if (Math.abs(moved) > 5) { way = -way; peak = scrollY; } // a real change of direction, not a tremble
+  waitToSettle();
+}, { passive: true });
+// Any touch of the wheel, screen or keys can interrupt a settling page, so each one starts the wait again.
+for (const type of ['wheel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'keydown']) {
+  addEventListener(type, (e) => { byHand = true; if (e.touches) touching = e.touches.length > 0; waitToSettle(); }, { passive: true });
+}
+addEventListener('mousedown', () => { byHand = false; }); // dragging the scroll bar, or a click on a link
 
 new ResizeObserver(measure).observe(stageEl);
 addEventListener('scroll', onScroll, { passive: true });

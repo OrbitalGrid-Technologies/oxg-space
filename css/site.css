@@ -20,7 +20,7 @@
   --text: "Barlow Condensed", "D-DIN", Arial, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-snap-type: y mandatory; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--space); color: var(--white);
   font: 400 19px/1.5 "D-DIN", "DIN Alternate", "Bahnschrift", Arial, sans-serif;
@@ -68,12 +68,7 @@ nav a:hover::after { width: 100%; }
 
 /* Story */
 .story { position: relative; height: 500vh; height: 500lvh; }
-/* One snap point per screen of the story */
-.snaps { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(5, 1fr); pointer-events: none; }
-.snaps i { scroll-snap-align: start; }
-/* Below the pages that snap, the rest scrolls freely: one tall snap area */
 
-footer { scroll-snap-align: end; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage::after {
@@ -113,7 +108,7 @@ footer { scroll-snap-align: end; }
 .pct { font-variant-numeric: tabular-nums; }
 
 /* Route */
-.network { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: clamp(90px, 11vh, 130px) clamp(40px, 6vh, 80px); scroll-snap-align: start; }
+.network { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: clamp(90px, 11vh, 130px) clamp(40px, 6vh, 80px); }
 .network .wrap { width: 100%; }
 section.network { scroll-margin-top: 0; }
 /* On short screens the scene shrinks so the whole section still fits one page */
@@ -141,7 +136,7 @@ section.network { scroll-margin-top: 0; }
 
 .company { --ink-2: #aab4bf; --ink-rule: rgba(255, 255, 255, .16); border-top: 1px solid var(--ink-rule); }
 /* Mission Synapse: one dark page, one link */
-section.synapse { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-top: calc(var(--top) + clamp(20px, 6vh, 70px)); overflow: hidden; scroll-snap-align: start; scroll-margin-top: 0; }
+section.synapse { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; padding-top: calc(var(--top) + clamp(20px, 6vh, 70px)); overflow: hidden; scroll-margin-top: 0; }
 .synapse .wrap { width: 100%; }
 .synapse h2 { font-size: 18px; letter-spacing: 2px; color: #cdd6df; }
 .hello-line { margin: 14px 0 22px; font: 700 clamp(46px, 7.4vw, 108px)/1 "D-DIN", Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
@@ -158,7 +153,7 @@ section.synapse { position: relative; display: flex; flex-direction: column; min
 
 /* Company */
 .company { padding-block: calc(var(--top) + 24px) clamp(28px, min(5vw, 5vh), 70px); }
-section.company { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; scroll-margin-top: 0; scroll-snap-align: start; }
+section.company { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; scroll-margin-top: 0; }
 .company .wrap { width: 100%; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -192,7 +187,7 @@ html:not(.js) :is(.front, .back) { position: static; transform: none; } html:not
 .backed small { font: 300 18px/1.4 var(--text); letter-spacing: 0; text-transform: none; color: #cdd6df; }
 
 /* Contact */
-.contact, .careers { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: calc(var(--top) + 24px) 40px; border-top: 1px solid var(--rule); scroll-snap-align: start; }
+.contact, .careers { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: calc(var(--top) + 24px) 40px; border-top: 1px solid var(--rule); }
 section:is(.contact, .careers) { scroll-margin-top: 0; }
 :is(.contact, .careers) .wrap { width: 100%; }
 .careers p { margin-top: 18px; max-width: 31em; color: #cdd6df; }
@@ -212,8 +207,6 @@ button.button { border: 0; cursor: pointer; }
 .job .button { padding: 12px 28px; }
 .contact h2 { max-width: 13em; }
 .contact p { margin-top: 18px; max-width: 31em; color: #cdd6df; }
-.contact .actions { margin-top: 36px; max-width: none; }
-.contact .button { color: var(--ink); }
 footer { border-top: 1px solid var(--rule); padding-block: 14px; color: var(--grey); }
 footer p { font: 400 11px/1.5 "D-DIN", Arial, sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; }
@@ -228,8 +221,11 @@ section.careers { position: relative; overflow: clip; }
 .careers::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(5, 7, 11, .9) 35%, transparent); } /* keeps the menu readable over the solar array */
 .careers .words { position: relative; z-index: 1; }
 .art.mission { overflow: visible; }
-.ink .cone { fill: var(--red); fill-opacity: .1; stroke: none; }
-.mission .radio { stroke-width: 1.1; }
+.ink .lobe path { stroke: none; fill: inherit; fill-opacity: .09; }
+.ink .waves { fill: none; stroke-width: 1.2; }
+.ink .tiles { stroke: none; fill: var(--red); fill-opacity: .9; }
+.ink .tiles:nth-child(1) { fill-opacity: .2; }
+.ink .tiles:nth-child(2) { fill-opacity: .5; }
 .art .spot { fill: var(--space); stroke-width: 2; }
 
 /* Motion. page.js adds .moves when it runs and .on to the page in view. Every animation starts from a
@@ -355,7 +351,6 @@ section.careers { position: relative; overflow: clip; }
 
 /* Without JavaScript the story reads as plain text */
 html:not(.js) .story, html:not(.js) .stage { position: static; height: auto; }
-html:not(.js) .snaps { display: none; }
 html:not(.js) .panel { position: static; width: auto; padding: 120px var(--edge) 40px; gap: 36px; }
 html:not(.js) .beat { grid-area: auto; }
 html:not(.js) .beat .sr { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
