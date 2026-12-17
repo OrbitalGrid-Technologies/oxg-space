@@ -73,7 +73,7 @@ function show(jobs) {
     if (job.description) card.append(el('p', '', job.description));
     const actions = el('p', 'job-actions');
     const apply = el('a', 'button', 'Apply');
-    const mail = 'mailto:info@oxg.space?subject=' + encodeURIComponent('Application: ' + job.title);
+    const mail = 'mailto:careers@oxg.space?subject=' + encodeURIComponent('Application: ' + job.title);
     apply.href = job.jdUrl && safe(job.jdUrl) ? job.jdUrl + '#apply' : mail;
     actions.append(apply);
     if (job.jdUrl && safe(job.jdUrl)) { const jd = el('a', 'plain', 'Full description'); jd.href = job.jdUrl; actions.append(jd); }
