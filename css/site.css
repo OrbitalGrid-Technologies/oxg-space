@@ -210,6 +210,7 @@ button.button { border: 0; cursor: pointer; }
 footer { border-top: 1px solid var(--rule); padding-block: 14px; color: var(--grey); }
 footer p { font: 400 11px/1.5 "D-DIN", Arial, sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; }
+footer .legal { flex-basis: 100%; font-size: 9px; letter-spacing: .4px; text-transform: none; opacity: .75; }
 
 /* Words on the left, a drawing on the right */
 :is(.contact, .careers) .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 20px 60px; }
