@@ -129,9 +129,12 @@ section.network { scroll-margin-top: 0; }
 .ink .laser, .ink .radio { stroke: var(--red); stroke-width: 2.2; }
 .ink .radio { stroke-dasharray: 6 8; animation: run .8s linear infinite; --run: -14; }
 .ink .pulse { stroke: #fff; stroke-width: 2.2; stroke-dasharray: 16 184; animation: run 1.8s linear infinite; --run: -200; }
+.ink .pulse.raw { stroke-dasharray: 3 7; --run: -100; }
+.ink .ai .core { fill: rgba(255, 23, 68, .12); }
+.ink .ai text { font-family: "D-DIN", Arial, sans-serif; font-weight: 700; }
 @keyframes run { to { stroke-dashoffset: var(--run); } }
 .scene { margin-top: clamp(10px, 2vw, 30px); }
-.route { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 22px; }
+.route { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 22px; }
 .route li { padding-right: 30px; }
 .route svg { display: none; }
 .route p { margin-top: 8px; color: #cdd6df; max-width: 17em; }
@@ -161,7 +164,7 @@ section.company { display: flex; flex-direction: column; justify-content: center
 
 .company h2 { max-width: none; text-align: center; }
 /* Founder cards, as on the live site: click to flip to the bio */
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 96px; margin-top: clamp(22px, 5vh, 52px); position: relative; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 40px; margin-top: clamp(22px, 5vh, 52px); }
 .card { height: clamp(250px, 43vh, 390px); perspective: 1000px; }
 .flip { position: relative; width: 100%; height: 100%; transition: transform .6s cubic-bezier(.4, .2, .2, 1); transform-style: preserve-3d; }
 .card.flipped .flip { transform: rotateY(180deg); }
@@ -178,9 +181,10 @@ section.company { display: flex; flex-direction: column; justify-content: center
 .back .in { display: inline-flex; margin-bottom: 14px; color: var(--ink-2); }
 .back .in:hover { color: var(--white); }
 .back p { font-size: 16px; line-height: 1.5; color: #cdd6df; }
-.shut { position: static; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.shut { position: absolute; right: 0; bottom: 0; width: 52px; height: 52px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.shut:focus-visible { outline-offset: -10px; }
 html:not(.js) .card { height: auto; } html:not(.js) .flip { display: grid; gap: 0; }
-html:not(.js) :is(.front, .back) { position: static; transform: none; } html:not(.js) .mark { display: none; }
+html:not(.js) :is(.front, .back) { position: static; transform: none; } html:not(.js) :is(.mark, .shut) { display: none; }
 
 .backed { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: clamp(26px, 7vh, 84px); font: 400 12px/1.5 "D-DIN", Arial, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-2); }
 .backed img { display: block; }
@@ -220,9 +224,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .art text { font-family: "D-DIN", Arial, sans-serif; font-weight: 700; }
 .ink circle.track { fill: none; stroke: #8b96a3; stroke-width: 1; }
 .art .tag { text-anchor: start; stroke: #090c12; stroke-width: 6; paint-order: stroke; }
+section.careers { position: relative; overflow: clip; }
+.careers::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; z-index: 1; pointer-events: none; background: linear-gradient(rgba(5, 7, 11, .9) 35%, transparent); } /* keeps the menu readable over the solar array */
+.careers .words { position: relative; z-index: 1; }
+.art.mission { overflow: visible; }
+.ink .cone { fill: var(--red); fill-opacity: .1; stroke: none; }
+.mission .radio { stroke-width: 1.1; }
 .art .spot { fill: var(--space); stroke-width: 2; }
-/* A signal between the founders */
-.cards::after { content: ""; position: absolute; top: 50%; left: 50%; width: 96px; height: 1px; translate: -50% 0; background: linear-gradient(90deg, transparent, #fff, transparent) -40px 0 / 40px 1px no-repeat, rgba(255, 255, 255, .22); }
 
 /* Motion. page.js adds .moves when it runs and .on to the page in view. Every animation starts from a
    hidden or folded state and ends on the plain drawing, so without motion the finished page shows. */
@@ -235,7 +243,6 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 @keyframes slide { from { transform: translate(var(--x), var(--y)); } }
 @keyframes float { 50% { transform: translateY(-9px); } }
 @keyframes caret { 0%, 50% { opacity: 1; } 50.1%, to { opacity: 0; } }
-@keyframes across { to { background-position: 96px 0, 0 0; } }
 .moves :is(.synapse h2, .synapse .wrap > p:not(.hello-line), .company h2, .card, .backed, .words > *) { animation: rise .8s cubic-bezier(.2, .7, .2, 1) backwards; }
 .moves .words > :nth-child(2), .moves .card:nth-child(1) { animation-delay: .12s; }
 .moves .words > :nth-child(n + 3), .moves .card:nth-child(2) { animation-delay: .24s; }
@@ -251,7 +258,6 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .moves .typed::after { content: ""; display: inline-block; width: .07em; height: .74em; margin-left: .1em; background: currentColor; opacity: 0; animation: caret 1s 8; } /* blinks a few times, then goes */
 .moves .synapse .wrap > p:not(.hello-line) { animation-delay: 2.2s; }
 .moves .synapse .wrap > .when { animation-delay: 2.4s; }
-.moves .cards::after { animation: across 2.6s 1s linear infinite; }
 /* Join the network: the ring lights up, your satellite arrives, its signal goes round */
 .moves .join .node { animation: appear .4s calc(.2s + var(--i) * .08s) backwards; }
 .moves .join .links { animation: appear .8s .7s backwards; }
@@ -260,10 +266,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .moves .join .drawn { animation: draw 1.5s 2.1s ease-in-out backwards; }
 .moves .join .pulse { animation: run 1.8s linear infinite, appear .3s 3.6s backwards; }
 .moves .join .halo { animation: ping 2.4s 2.1s ease-out infinite; }
-/* Join the mission: the array unfolds, then the laser comes on */
+/* Join the mission: the array unfolds past the edge of the screen, then the beams find their satellite (page.js) */
 .moves .mission .slide { animation: slide 2.4s .5s cubic-bezier(.5, 0, .2, 1) backwards; }
-.moves .mission .drawn { animation: draw .7s 3s ease-out backwards; }
-.moves .mission .pulse { animation: run 1.8s linear infinite, appear .3s 3.7s backwards; }
 .moves .mission .float { animation: float 7s 3s ease-in-out infinite; }
 
 /* Short laptop screens */
@@ -308,24 +312,26 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .scene { display: none; }
   .hello.wide { display: none; } .hello.narrow { display: block; }
   .network .route { max-width: none; }
-  .route { --draw: 128px; grid-template-columns: 1fr; gap: 38px; margin-top: 36px; }
+  .route { --draw: 120px; grid-template-columns: 1fr; gap: 28px; margin-top: 24px; }
   .route li { position: relative; display: grid; grid-template-columns: var(--draw) 1fr; column-gap: 20px; align-content: center; padding: 0; }
   .route svg { display: block; grid-row: 1 / 3; align-self: center; stroke-width: 1.9; }
   .route .thin { stroke-width: 1; }
   .route .red, .route .laser, .route .pulse { stroke-width: 2.8; }
   .route h3 { align-self: end; }
-  .route li + li::after { content: ""; position: absolute; left: calc(var(--draw) / 2 - 1px); top: -34px; width: 2px; height: 30px; background: var(--red); }
+  .route li + li::after { content: ""; position: absolute; left: calc(var(--draw) / 2 - 1px); top: -25px; width: 2px; height: 22px; background: var(--red); }
   .route li.radio::after { background: repeating-linear-gradient(var(--red) 0 6px, transparent 6px 12px); }
   .route p { margin-top: 4px; max-width: none; }
 
   .cards { grid-template-columns: 1fr; gap: 14px; }
-  .cards::after { display: none; }
   :is(.contact, .careers) .wrap { grid-template-columns: minmax(0, 1fr); }
   .art { max-height: calc(100svh - 440px); min-height: 180px; }
-  .card { height: clamp(170px, (100svh - 400px) / 2, 250px); }
+  /* The satellite goes above the words, so its array leaves by the top; the beams fade before the text */
+  .art.mission { order: -1; }
+  .careers .words::before { content: ""; position: absolute; z-index: -1; inset: -50px -100vw -100vh; background: linear-gradient(transparent, var(--space) 60px); }
+  .card { height: clamp(206px, (100svh - 372px) / 2, 250px); }
   .front { gap: 4px; padding: 14px; }
   .front img { width: 76px; height: 76px; margin-bottom: 8px; }
-  .back { padding: 14px 18px; } .back .in { margin-bottom: 8px; } .back p { font-size: 15px; line-height: 1.4; }
+  .back { display: block; padding: 14px 16px; } .back .in { float: right; margin: 0 0 4px 10px; } .back p { font-size: 15px; line-height: 1.35; }
   .card .mark { right: 14px; bottom: 14px; }
 }
 

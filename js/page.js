@@ -28,6 +28,35 @@ if ('IntersectionObserver' in window) {
   document.documentElement.classList.add('moves');
 }
 
+// Join the mission: two beams, each following a satellite we never see. Without motion the drawing stands still.
+const beams = [...document.querySelectorAll('.steer')];
+if (beams.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const page = $('#careers'), PASS = 11, WAIT = 2.6; // seconds: one pass; time for the solar array to unfold first
+  const parts = beams.map((el) => {
+    const feeds = el.dataset.feeds.split(' ').map((p) => p.split(',').map(Number)), wide = [...feeds].sort((p, q) => p[0] - q[0]);
+    return { el, feeds, wide: [wide[0], wide.at(-1)], fan: $('.radio', el), cone: $('.cone', el) };
+  });
+  let clock = -WAIT, last = 0, running = false;
+  const draw = () => parts.forEach(({ el, feeds, wide, fan, cone }, n) => {
+    const t = ((Math.max(0, clock) / PASS) + 0.12 + n * 0.45) % 1; // the second satellite is about half a pass ahead
+    const to = `L${((n ? -40 : -640) + 680 * t).toFixed(1)} 900`; // one keeps to the left, the other to the right
+    fan.setAttribute('d', feeds.map((f) => `M${f}${to}`).join(''));
+    cone.setAttribute('d', `M${wide[0]}${to}L${wide[1]}Z`);
+    el.style.opacity = clock < 0 ? 0 : Math.min(1, clock * 2, Math.min(t, 1 - t) * 12);
+  });
+  const tick = (now) => {
+    if (!page.classList.contains('on')) { running = false; return; }
+    clock += Math.min(0.1, (now - last) / 1000); last = now;
+    draw();
+    requestAnimationFrame(tick);
+  };
+  draw();
+  new MutationObserver(() => {
+    if (running || !page.classList.contains('on')) return;
+    running = true; last = performance.now(); requestAnimationFrame(tick);
+  }).observe(page, { attributes: true, attributeFilter: ['class'] });
+}
+
 // Careers: roles come from jobs.json. An empty list leaves the "no open positions" line showing.
 // Each role: { id, title, department, location, type, description, jdUrl } (only title is required).
 const button = $('#openings'), none = $('#no-openings'), drawer = $('#jobs'), list = $('#jobs-list');
