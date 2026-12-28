@@ -29,7 +29,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;600&text=OXG&display=swap">
 <link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="modulepreload" href="js/model.js">
+<link rel="modulepreload" href="js/orbits.js">
+<link rel="modulepreload" href="js/routes.js">
 <link rel="modulepreload" href="js/windows.js">
 <link rel="modulepreload" href="js/globe.js">
 <link rel="preload" as="image" type="image/webp" href="textures/earth_day_2048.webp">
@@ -57,7 +58,7 @@
 <!-- The contact story: five beats over one pinned globe -->
 <section class="story" aria-label="How OXG keeps a satellite in contact">
   <div class="stage" data-beat="0">
-    <canvas id="earth" role="img" aria-label="Animated globe seen over India. A satellite in low orbit first reaches only the ground stations it passes over, then stays in contact through one and then two rings of OXG satellites."></canvas>
+    <canvas id="earth" role="img" aria-label="Animated globe seen over India. A satellite in low orbit first reaches only the ground stations it passes over, then stays in contact through one and then four rings of OXG satellites."></canvas>
     <canvas id="orbits" aria-hidden="true"></canvas>
 
     <div class="panel">
@@ -81,7 +82,7 @@
       </div>
       <div class="beat say">
         <h2>No more waiting.</h2>
-        <p><span class="sr">In contact 100% of the day. </span>Two OXG rings. No gaps left in this orbit.</p>
+        <p><span class="sr">In contact 100% of the day. </span>Four OXG rings. No gaps left in this orbit.</p>
         <p class="next"><a href="#contact">What about your orbit?</a></p>
       </div>
 
@@ -90,7 +91,7 @@
     </div>
 
     <div class="foot">
-      <p>Simulated day<span id="clock"></span>. Orbit: 500&nbsp;km, 10:00 sun-synchronous. OXG’s rings are planned.</p>
+      <p>Simulated day<span id="clock"></span>. Orbit: 500&nbsp;km, 10:00 sun-synchronous. OXG’s rings are planned and not to scale.</p>
       <button id="toggle" type="button">Pause</button>
     </div>
   </div>

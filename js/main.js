@@ -1,4 +1,4 @@
-import { DAY, MISSION as mission, STAGES, gmst, networkAt, position, sunDirection, toEcef } from './model.js';
+import { DAY, MISSION as mission, gmst, networkAt, position, sunDirection, toEcef } from './orbits.js';
 import { results, windows } from './windows.js';
 import { Globe, cross, dot, unit } from './globe.js';
 
@@ -27,7 +27,7 @@ let W = 0, H = 0, topBar = 0, heroFree = 0, clear = []; // clear: globe space ab
 // Where the camera sits for each beat. Beats 0 and 1 stay over India; beat 2 rides
 // along with the satellite; ring beats hold still in space so the Earth turns beneath.
 // Beat 3 looks straight at the ring's plane, so the ring and the satellite never hide;
-// beat 4 turns a little, so the second ring crosses in front.
+// beat 4 turns a little, so the other rings cross in front.
 function viewFor(beat) {
   const wide = {
     0: { lat: 21, lon: 79, r: 0.56 * H, cx: 0.7 * W, cy: 0.5 * H },
@@ -52,13 +52,14 @@ function viewFor(beat) {
 
 const cam = {};
 const show = { india: 0, abroad: 0, veil: 0, names: 0, ring1: 0, ring2: 0, me: 1, signal: 1, day: 0 };
-show.sat = (ring, i) => Math.max(0, Math.min(1, show[ring] * 15 - i));
+// The last screen switches on three more rings together.
+show.sat = (ring, i) => Math.max(0, Math.min(1, (ring === 'ring1' ? show.ring1 : show.ring2) * 15 - i));
 
 const oneRing = (at) => windows[2].some(([a, b]) => at >= a && at < b); // is one ring alone in contact?
 
 function targets(beat) {
   // Ring beats in order: the ring switches on, the signal runs along it, then the Earth lights up.
-  // Beat 4 first moves to the gap one ring leaves, so the second ring is seen to close it.
+  // Beat 4 first moves to the gap one ring leaves, so the other rings are seen to close it.
   const signal = (beat === 3 && show.ring1 < 0.999) || (beat === 4 && show.ring2 < 0.999) ? 0 : 1;
   const dark = beat === 1 || beat === 2 || (beat === 4 && leaving ? !oneRing(t) : beat >= 3 && (show.signal < 0.999 || !inContact));
   return {
@@ -247,14 +248,14 @@ function frame(now) {
 function render(dt, now) {
   if (playing) { t = (t + dt * pace()) % DAY; dash += dt * 26; }
   const row = Math.max(current - 1, 0);
-  const net = networkAt(mission, STAGES[row], t, kept?.row === row ? kept : null);
-  kept = row >= 2 ? { ...net, row } : null;
+  const net = networkAt(mission, row, t);
+  kept = row >= 2 ? net : null;
   inContact = !!net.path;
   if (current >= 0) countUp(now);
   moveCamera(dt);
   // Rings still folding away keep drawing for a moment after their beat ends.
-  const drawn = show.ring2 > 0 && row < 3 ? { ...networkAt(mission, STAGES[3], t), path: net.path, station: net.station } : show.ring1 > 0 && row < 2 ? { ...networkAt(mission, STAGES[2], t), path: net.path, station: net.station } : net;
-  if (current === 0 || (current === 4 && show.ring2 < 0.999)) Object.assign(drawn, { path: null, station: null }); // no signal on the first screen, or before the second ring is up
+  const drawn = show.ring2 > 0 && row < 3 ? { ...networkAt(mission, 3, t), path: net.path, station: net.station } : show.ring1 > 0 && row < 2 ? { ...networkAt(mission, 2, t), path: net.path, station: net.station } : net;
+  if (current === 0 || (current === 4 && show.ring2 < 0.999)) Object.assign(drawn, { path: null, station: null }); // no signal on the first screen, or before the other rings are up
   globe.fade = still.matches ? globe.ready : Math.min(globe.ready, (globe.fade || 0) + dt * 1.2);
   const pass = (current === 1 || current === 2) && windows[row].find(([a, b]) => t >= a && t < b);
   const left = pass ? (pass[1] - t) / (pass[1] - pass[0]) : null;

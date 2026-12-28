@@ -1,6 +1,6 @@
 // The globe: Earth is ray-cast in one WebGL fragment shader, and everything
 // in orbit is drawn on a 2D canvas above it with the same camera.
-import { RE, STATIONS, position, toEcef } from './model.js';
+import { RE, STATIONS, position, toEcef } from './orbits.js';
 
 const DIST = 5; // camera distance in Earth radii
 const RED = '#ff1744'; // only ever the customer's spacecraft and its signal
@@ -62,6 +62,7 @@ export class Globe {
     this.overlay = overlay;
     this.ctx = overlay.getContext('2d');
     this.ready = 0;
+    this.lit = {}; // how bright each OXG satellite is now, eased as the route changes
     this.initGL();
   }
 
@@ -267,8 +268,17 @@ export class Globe {
     }
 
     // OXG satellites and the laser links between neighbours.
-    const relays = net.relays.map((r) => ({ ...r, p: scale(r.ecef), a: show.sat(r.ring, r.index) * (0.35 + 0.65 * show.me) }));
-    for (const ring of ['ring1', 'ring2']) {
+    // With four rings up, only those carrying the signal stay bright, so the route is easy to follow.
+    const now = performance.now(), ease = 1 - Math.exp(-Math.min(100, now - (this.eased || now)) / 250);
+    this.eased = now;
+    const calm = show.ring2 * show.signal, busy = new Set((net.path || []).map((i) => net.relays[i].ring));
+    const relays = net.relays.map((r, i) => {
+      const goal = net.path?.includes(i) ? 1 : busy.has(r.ring) ? 0.45 : 0.06, key = r.ring + r.index;
+      const lit = (this.lit[key] = (this.lit[key] ?? goal) + (goal - (this.lit[key] ?? goal)) * ease);
+      const f = 1 + (lit - 1) * calm;
+      return { ...r, f, p: scale(r.ecef), a: show.sat(r.ring, r.index) * f * (0.35 + 0.65 * show.me) };
+    });
+    for (const ring of ['ring1', 'ring2', 'ring3', 'ring4']) {
       const sats = relays.filter((r) => r.ring === ring);
       sats.forEach((r, i) => {
         const next = sats[(i + 1) % sats.length], a = Math.min(r.a, next.a);
@@ -281,7 +291,7 @@ export class Globe {
     for (const r of relays) {
       if (r.a < 0.01 || this.hidden(r.p)) continue;
       const [x, y] = this.project(r.p);
-      c.globalAlpha = r.a; c.beginPath(); c.arc(x, y, compact ? 2.4 : 3.2, 0, 7); c.fill(); c.globalAlpha = 1;
+      c.globalAlpha = r.a; c.beginPath(); c.arc(x, y, (compact ? 2.4 : 3.2) * (0.6 + 0.4 * r.f), 0, 7); c.fill(); c.globalAlpha = 1;
     }
 
     // The customer's orbit: a fading trail behind and a short lead ahead.

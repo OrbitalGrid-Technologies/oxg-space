@@ -1,6 +1,8 @@
-// OXG contact model.
-// Illustrative: drives the globe on the first pages.
+// Positions for the globe on the first pages. The OXG rings are drawn for illustration:
+// their height, timing and planes are not design values. Routes come ready-made from routes.js.
 // Units: km, seconds, radians internally. Frames: ECI and ECEF, z towards north.
+
+import { routes } from './routes.js';
 
 const MU = 398600.4418;
 const J2 = 0.00108263;
@@ -11,16 +13,6 @@ const D2R = Math.PI / 180;
 export const RE = 6378.137;
 export const DAY = 86400;
 const EPOCH_S = Date.parse('2026-09-21T00:00:00Z') / 1000;
-
-const LINKS = {
-  groundMaskDeg: 5,
-  groundRange: 3000,
-  customerToRelay: 2000,
-  samePlane: 5000,
-  crossPlane: 2000,
-  grazeMargin: 100,
-  maxHops: 20,
-};
 
 export const STATIONS = [
   { id: 'bengaluru', name: 'Bengaluru', lat: 13.03, lon: 77.52, india: true },
@@ -33,15 +25,17 @@ export const STATIONS = [
 ];
 
 const RINGS = {
-  ring1: { id: 'ring1', alt: 800, sso: true, ltan: 10.5, count: 14, phase: 25.7142857 },
-  ring2: { id: 'ring2', alt: 800, sso: true, ltan: 6, count: 14, phase: 0 },
+  ring1: { id: 'ring1', alt: 900, sso: true, ltan: 10.8, count: 14 },
+  ring2: { id: 'ring2', alt: 900, sso: true, ltan: 6.3, count: 14 },
+  ring3: { id: 'ring3', alt: 900, inc: 50, raan: 10, count: 14 },
+  ring4: { id: 'ring4', alt: 900, inc: 50, raan: 190, count: 14 },
 };
 
 export const STAGES = [
   { id: 'india', stations: STATIONS.filter((s) => s.india), rings: [] },
   { id: 'stations', stations: STATIONS, rings: [] },
   { id: 'ring1', stations: STATIONS, rings: [RINGS.ring1] },
-  { id: 'ring2', stations: STATIONS, rings: [RINGS.ring1, RINGS.ring2] },
+  { id: 'four', stations: STATIONS, rings: Object.values(RINGS) },
 ];
 
 export const MISSION = { id: 'optical', alt: 500, sso: true, ltan: 10, count: 1 };
@@ -131,77 +125,16 @@ for (const s of STATIONS) {
   s.up = surface(s.lat, s.lon, 1);
 }
 
-const SIN_MASK = Math.sin(LINKS.groundMaskDeg * D2R);
-function seesStation(ecef, s) {
-  const x = ecef[0] - s.pos[0], y = ecef[1] - s.pos[1], z = ecef[2] - s.pos[2];
-  const d = Math.sqrt(x * x + y * y + z * z);
-  return d <= LINKS.groundRange && (x * s.up[0] + y * s.up[1] + z * s.up[2]) / d >= SIN_MASK;
-}
-
-const GRAZE2 = (RE + LINKS.grazeMargin) ** 2;
-function linked(a, b, range) {
-  const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2];
-  const d2 = x * x + y * y + z * z;
-  if (d2 > range * range || d2 === 0) return false;
-  const k = Math.max(0, Math.min(1, -(a[0] * x + a[1] * y + a[2] * z) / d2));
-  const px = a[0] + k * x, py = a[1] + k * y, pz = a[2] + k * z;
-  return px * px + py * py + pz * pz >= GRAZE2;
-}
-
 // The network at one instant. `path` runs customer -> relays -> station, or is null.
-// `keep` is an earlier result for this stage: its route is held for as long as it still works.
-export function networkAt(mission, stage, t, keep = null) {
-  const theta = gmst(t);
-  const cust = position(mission, 0, t);
-  const custE = toEcef(cust, theta);
+export function networkAt(mission, row, t) {
+  const theta = gmst(t), stage = STAGES[row], list = routes[row];
   const relays = [];
   for (const ring of stage.rings) {
-    for (let i = 0; i < ring.count; i++) {
-      const eci = position(ring, i, t);
-      relays.push({ ring: ring.id, index: i, eci, ecef: toEcef(eci, theta) });
-    }
+    for (let i = 0; i < ring.count; i++) relays.push({ ring: ring.id, index: i, ecef: toEcef(position(ring, i, t), theta) });
   }
-  const direct = stage.stations.find((s) => seesStation(custE, s));
-  const net = { theta, customer: custE, relays, station: null, path: null };
-  if (keep?.path?.length) {
-    const p = keep.path, range = (i, j) => (relays[i].ring === relays[j].ring ? LINKS.samePlane : LINKS.crossPlane);
-    if (linked(cust, relays[p[0]].eci, LINKS.customerToRelay) && seesStation(relays[p[p.length - 1]].ecef, keep.station)
-      && p.every((j, n) => !n || linked(relays[p[n - 1]].eci, relays[j].eci, range(p[n - 1], j)))) {
-      net.station = keep.station;
-      net.path = p;
-      return net;
-    }
-  }
-  if (direct) {
-    net.station = direct;
-    net.path = [];
-    return net;
-  }
-  // Breadth-first search outwards from the customer: fewest hops wins.
-  const from = new Array(relays.length).fill(undefined);
-  let frontier = [];
-  relays.forEach((r, i) => {
-    if (linked(cust, r.eci, LINKS.customerToRelay)) { from[i] = -1; frontier.push(i); }
-  });
-  for (let hop = 1; frontier.length && hop < LINKS.maxHops; hop++) {
-    for (const i of frontier) {
-      const s = stage.stations.find((st) => seesStation(relays[i].ecef, st));
-      if (!s) continue;
-      const path = [];
-      for (let j = i; j !== -1; j = from[j]) path.unshift(j);
-      net.station = s;
-      net.path = path;
-      return net;
-    }
-    const next = [];
-    for (const i of frontier) {
-      for (let j = 0; j < relays.length; j++) {
-        if (from[j] !== undefined) continue;
-        const range = relays[i].ring === relays[j].ring ? LINKS.samePlane : LINKS.crossPlane;
-        if (linked(relays[i].eci, relays[j].eci, range)) { from[j] = i; next.push(j); }
-      }
-    }
-    frontier = next;
-  }
-  return net;
+  let lo = 0, hi = list.length - 1; // the last route that has started by now
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (list[mid][0] <= t) lo = mid; else hi = mid - 1; }
+  const [, station, ...path] = list[lo];
+  const on = station !== undefined;
+  return { theta, customer: toEcef(position(mission, 0, t), theta), relays, station: on ? STATIONS[station] : null, path: on ? path : null };
 }
