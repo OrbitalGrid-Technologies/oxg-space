@@ -28,6 +28,46 @@ if ('IntersectionObserver' in window) {
   document.documentElement.classList.add('moves');
 }
 
+// How your data gets home: point at a step to follow the signal that far. What counts as pointing never moves
+// with the drawing, so nothing flickers. (The way it answers follows the open-source Hairline figures.)
+const route = $('#network'), drawing = $('.scene', route);
+if (drawing && matchMedia('(any-hover: hover)').matches) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), EDGES = [256, 512, 775, 1085]; // where one step ends and the next starts, in the drawing's units
+  const items = [...route.querySelectorAll('.route li')], parts = [...drawing.querySelectorAll('.part')], lift = [0, 0, 0, 0, 0, 0], speed = [0, 0, 0, 0, 0, 0];
+  const top = [0, 0, 0, 0, 0, 0]; parts.forEach((p) => { top[p.dataset.step] = +p.dataset.lift; });
+  const links = [...drawing.querySelectorAll('.link')].map((g) => ({ g, ends: g.dataset.ends.split(' ').map(Number), paths: [...g.children], at: g.firstChild.getAttribute('d').match(/[\d.]+/g).map(Number) }));
+  let at = 0, moving = false, then = 0;
+  const place = () => {
+    parts.forEach((p) => p.setAttribute('transform', `translate(0 ${-lift[p.dataset.step].toFixed(2)})`));
+    links.forEach(({ ends: [a, b], paths, at: [x1, y1, x2, y2] }) => paths.forEach((p) => p.setAttribute('d', `M${x1} ${(y1 - lift[a]).toFixed(2)}L${x2} ${(y2 - lift[b]).toFixed(2)}`)));
+  };
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - then) / 1000); then = now; moving = false;
+    for (let i = 1; i < 6; i++) {
+      const goal = i === at ? top[i] : 0;
+      speed[i] += (100 * (goal - lift[i]) - 18 * speed[i]) * dt; lift[i] += speed[i] * dt;
+      if (calm.matches || Math.abs(goal - lift[i]) + Math.abs(speed[i]) < 0.05) { lift[i] = goal; speed[i] = 0; } else moving = true;
+    }
+    place();
+    if (moving) requestAnimationFrame(step);
+  };
+  const point = (n) => {
+    if (n === at) return;
+    at = n;
+    if (n) route.dataset.at = n; else delete route.dataset.at;
+    parts.forEach((p) => p.classList.toggle('at', +p.dataset.step === n));
+    items.forEach((li, i) => li.classList.toggle('at', i + 1 === n));
+    links.forEach(({ g }) => g.classList.toggle('lit', +g.dataset.step <= n));
+    if (!moving) { moving = true; then = performance.now(); requestAnimationFrame(step); }
+  };
+  drawing.addEventListener('pointermove', (e) => {
+    const box = drawing.getBoundingClientRect(), x = (e.clientX - box.left) / box.width * 1280;
+    point(1 + EDGES.filter((edge) => x >= edge).length);
+  });
+  items.forEach((li, i) => li.addEventListener('pointerenter', () => point(i + 1)));
+  for (const el of [drawing, $('.route', route)]) el.addEventListener('pointerleave', () => point(0));
+}
+
 // Join the mission: two beams, each following a satellite we never see. Without motion the drawing stands still.
 const beams = [...document.querySelectorAll('.steer')];
 if (beams.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

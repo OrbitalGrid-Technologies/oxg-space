@@ -1,6 +1,8 @@
-/* D-DIN, the headline font. `swap` shows text at once in a fallback instead of hiding it. */
-@font-face { font-family: "D-DIN"; font-weight: 400; font-display: swap; src: url("https://fonts.cdnfonts.com/s/23112/D-DIN.woff") format("woff"); }
-@font-face { font-family: "D-DIN"; font-weight: 700; font-display: swap; src: url("https://fonts.cdnfonts.com/s/23112/D-DIN-Bold.woff") format("woff"); }
+/* Fonts, served from this site (licence in fonts/OFL.txt): D-DIN for headlines, Barlow Condensed for text. `swap` shows text at once in a fallback instead of hiding it. */
+@font-face { font-family: "D-DIN"; font-weight: 400; font-display: swap; src: url("../fonts/D-DIN.woff") format("woff"); }
+@font-face { font-family: "D-DIN"; font-weight: 700; font-display: swap; src: url("../fonts/D-DIN-Bold.woff") format("woff"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 300; font-display: swap; src: url("../fonts/barlow-condensed-300.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 400; font-display: swap; src: url("../fonts/barlow-condensed-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 /* OXG homepage: colour on the dark sections, black on white for the drawings.
    Red appears only on the customer's spacecraft and its signal.
@@ -81,8 +83,10 @@ nav a:hover::after { width: 100%; }
 .panel { position: absolute; z-index: 2; left: var(--edge); top: calc(var(--top) + 6vh); bottom: 92px; width: min(600px, 43vw); display: grid; grid-template-rows: 1fr auto auto; }
 .beat { grid-area: 1 / 1; align-self: start; transition: opacity .45s, transform .45s; }
 .js .beat:not(.on) { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.js .beat:not(.on) a { visibility: hidden; } /* keeps the keyboard off links that cannot be seen */
 .beat h2 { max-width: 11.5em; margin-bottom: 14px; }
 .beat p { color: #cdd6df; max-width: 25em; }
+.beat .next { margin-top: 12px; color: var(--white); }
 .hero { grid-area: 1 / 1 / 4 / 2; align-self: center; width: min(700px, 50vw); }
 /* The first screen is only the headline and the Earth. */
 .foot, .stage::after { transition: opacity .45s, visibility .45s; }
@@ -129,6 +133,13 @@ section.network { scroll-margin-top: 0; }
 .ink .ai text { font-family: "D-DIN", Arial, sans-serif; font-weight: 700; }
 @keyframes run { to { stroke-dashoffset: var(--run); } }
 .scene { margin-top: clamp(10px, 2vw, 30px); }
+/* Point at a step: its part lifts (page.js), the signal is lit as far as that step, and the rest dims */
+.network :is(.part, .link, .route li) { transition: opacity .35s; }
+.network .scene { overflow: visible; } /* a lifted part may rise past the top edge */
+.network[data-at] .part:not(.at) { opacity: .4; }
+.network[data-at] .route li:not(.at) { opacity: .6; }
+.network[data-at] .link:not(.lit) { opacity: .2; }
+.network[data-at] .link:not(.lit) .pulse { visibility: hidden; }
 .route { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 22px; }
 .route li { padding-right: 30px; }
 .route svg { display: none; }
@@ -210,7 +221,7 @@ button.button { border: 0; cursor: pointer; }
 footer { border-top: 1px solid var(--rule); padding-block: 14px; color: var(--grey); }
 footer p { font: 400 11px/1.5 "D-DIN", Arial, sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; }
-footer .legal { flex-basis: 100%; font-size: 9px; letter-spacing: .4px; text-transform: none; opacity: .75; }
+footer .legal { flex-basis: 100%; letter-spacing: .4px; text-transform: none; }
 
 /* Words on the left, a drawing on the right */
 :is(.contact, .careers) .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 20px 60px; }
@@ -292,7 +303,7 @@ section.careers { position: relative; overflow: clip; }
   nav a { padding: 8px 0; }
 
   .stage::after { height: 46%; background: linear-gradient(transparent, rgba(5, 7, 11, .88) 22%, var(--space) 40%); }
-  .panel { top: var(--top); bottom: 76px; width: auto; right: var(--edge); grid-template-rows: auto auto auto; align-content: end; }
+  .panel { top: var(--top); bottom: 86px; width: auto; right: var(--edge); grid-template-rows: auto auto auto; align-content: end; }
   .beat { align-self: end; }
   .hero { width: auto; align-self: end; margin-bottom: -28px; }
   .stage[data-beat="0"]::after { opacity: 1; visibility: visible; }
@@ -337,7 +348,7 @@ section.careers { position: relative; overflow: clip; }
   h1, h2 { font-size: 26px; }
   .hero p { margin-top: 10px; font-size: 16px; }
   .hero .actions { margin-top: 12px; }
-  .panel { bottom: 68px; }
+  .panel { bottom: 80px; }
   .figure { font-size: 46px; }
   .readout { margin-top: 10px; }
   .beat h2 { margin-bottom: 4px; }
